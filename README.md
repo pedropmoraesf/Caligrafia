@@ -6,12 +6,13 @@ App Android para **treinar caligrafia com a S Pen** (só a caneta escreve), com 
 ## Modos
 
 - **Treino livre**: pauta de caligrafia para escrever à vontade; o traço fica vermelho se sair da pauta.
+  A letra fica exatamente como foi escrita (caneta esferográfica por padrão, sem suavização).
 - **Cobrir letras**: vogais, alfabeto, sílabas e palavras em letra cursiva ou de forma, pontilhadas.
 - **Copiar versículos**: o versículo aparece com a referência bíblica e você copia quantas vezes quiser.
 - **Desafio (jogo)**: fases que alternam cobrir e copiar, com número de repetições e tamanho de letra que
   evoluem. Cada linha recebe nota e estrelas conforme a letra respeita as linhas (sem ultrapassá-las, salvo
   quando a letra precisa: hastes e pernas), a proporção, a base, a altura, a inclinação e o tamanho; a leitura
-  da escrita (ML Kit) confere se o texto está legível. Combos, corações, partículas, estrelas voando para o
+  da escrita (ML Kit) é opcional nos ajustes e só soma pontos (vale a melhor leitura possível). Combos, corações, partículas, estrelas voando para o
   placar, confete, recordes, nível e XP, sequência de dias.
 - **Versículo do dia** e progresso (linhas, estrelas, linhas perfeitas).
 

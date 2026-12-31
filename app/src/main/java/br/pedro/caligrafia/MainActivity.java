@@ -72,7 +72,12 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(0xFFF7F1E3);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         setContentView(web);
-        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
+        boolean depurar = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        try {   // para testes: "adb shell setprop debug.pedro.webview 1" libera a depuração do WebView
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            if ("1".equals(sp.getMethod("get", String.class).invoke(null, "debug.pedro.webview"))) depurar = true;
+        } catch (Exception ignored) { }
+        if (depurar) WebView.setWebContentsDebuggingEnabled(true);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);

@@ -2,7 +2,7 @@
 // Coordenadas sempre locais da página (0..LARG x 0..ALT), em "unidades de papel".
 
 export const CANETAS = {
-  tinteiro:   { nome: 'Tinteiro',    base: 2.6, pressao: 0.75, bico: 0.55, alfa: 1 },
+  tinteiro:   { nome: 'Tinteiro',    base: 2.6, pressao: 0.75, bico: 0.3, alfa: 1 },
   caneta:     { nome: 'Esferográfica', base: 2.0, pressao: 0.25, alfa: 1 },
   lapis:      { nome: 'Lápis',       base: 1.8, pressao: 0.6, alfa: 0.8, textura: true },
   pincel:     { nome: 'Pincel',      base: 5.0, pressao: 1.0, afina: true, alfa: 1 },
@@ -36,24 +36,6 @@ export function atualizarBbox(t) {
 export function larguraMax(t) {
   const c = CANETAS[t.tipo] || CANETAS.caneta;
   return c.base * t.tam * 1.6;
-}
-
-// suavização leve das posições (média ponderada), preservando pontas
-function suavizar(p) {
-  const n = p.length / 4;
-  if (n < 3) return p.slice();
-  const o = new Array(p.length);
-  for (let i = 0; i < n; i++) {
-    const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
-    const k = i * 4;
-    if (i === 0 || i === n - 1) { o[k] = p[k]; o[k + 1] = p[k + 1]; }
-    else {
-      o[k] = (p[a * 4] + 2 * p[k] + p[b * 4]) / 4;
-      o[k + 1] = (p[a * 4 + 1] + 2 * p[k + 1] + p[b * 4 + 1]) / 4;
-    }
-    o[k + 2] = p[k + 2]; o[k + 3] = p[k + 3];
-  }
-  return o;
 }
 
 // larguras por ponto conforme a caneta
@@ -95,7 +77,7 @@ function larguras(t, p) {
 export function caminho(t) {
   if (t._path) return t._path;
   const c = CANETAS[t.tipo] || CANETAS.caneta;
-  const p = suavizar(t.pts);
+  const p = t.pts;          // pontos exatamente como foram escritos
   const n = p.length / 4;
   const path = new Path2D();
   if (n === 0) { t._path = path; return path; }

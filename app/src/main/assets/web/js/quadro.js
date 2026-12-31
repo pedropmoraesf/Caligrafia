@@ -1,6 +1,6 @@
 // Quadro de caligrafia: pauta de 4 linhas, letras pontilhadas para cobrir, entrada só da S Pen,
 // traços guardados em "unidades da linha" (independem do tamanho da tela).
-import { CANETAS, criarTraco, desenharTraco, simplificar } from './tinta.js';
+import { CANETAS, criarTraco, desenharTraco } from './tinta.js';
 import { foraDaPauta } from './avaliacao.js';
 
 export const FONTES = {
@@ -207,7 +207,7 @@ export class Quadro {
   // ---------------------------------------------------------- tinta
   paraTela(L, t) {
     const u = this.u, p = t.p, pts = [];
-    for (let k = 0; k < p.length; k += 3) pts.push(L.x0 + p[k] * u, L.base + p[k + 1] * u, p[k + 2], k * 4);
+    for (let k = 0; k < p.length; k += 3) pts.push(L.x0 + p[k] * u, L.base + p[k + 1] * u, p[k + 2], t.dt ? t.dt[k / 3] : k * 4);
     const esc = u / 30;
     return criarTraco(this.cfg.caneta, t.ruim ? '#d23b3b' : this.cfg.cor, this.cfg.tam * esc, pts);
   }
@@ -262,7 +262,7 @@ export class Quadro {
       this.desenharGuias();
     }
     this.cV.setPointerCapture(e.pointerId);
-    this.vivo = { i, pid: e.pointerId, pts: [], ruim: false, foraAvisado: false };
+    this.vivo = { i, pid: e.pointerId, pts: [], ruim: false, foraAvisado: false, t0: e.timeStamp, ts: Date.now() };
     this.addPonto(e);
     this.desenharVivo();
   }
@@ -273,7 +273,7 @@ export class Quadro {
     const n = v.pts.length;
     if (n >= 4 && Math.hypot(x - v.pts[n - 4], y - v.pts[n - 3]) < 0.6) return;
     const pr = ev.pointerType === 'pen' ? (ev.pressure || 0.5) : 0.5;
-    v.pts.push(x, y, pr, n);
+    v.pts.push(x, y, pr, Math.max(0, ev.timeStamp - v.t0));
     const lx = (x - L.x0) / u, ly = (y - L.base) / u;
     const ok = this.cfg.modo === 'cobrir' ? this.dentroDaMascara(v.i, lx, ly) && !foraDaPauta(ly) : !foraDaPauta(ly);
     if (!ok) {
@@ -298,10 +298,10 @@ export class Quadro {
     const v = this.vivo; this.vivo = null;
     const L = this.linhas[v.i], u = this.u;
     if (v.pts.length >= 4) {
-      const s = simplificar(v.pts, 0.25);
-      const p = [];
-      for (let k = 0; k < s.length; k += 4) p.push(+((s[k] - L.x0) / u).toFixed(3), +((s[k + 1] - L.base) / u).toFixed(3), +s[k + 2].toFixed(2));
-      const t = { p, ruim: v.ruim };
+      // guarda o traço exatamente como foi escrito, com o tempo de cada ponto
+      const s = v.pts, p = [], dt = [];
+      for (let k = 0; k < s.length; k += 4) { p.push(+((s[k] - L.x0) / u).toFixed(3), +((s[k + 1] - L.base) / u).toFixed(3), +s[k + 2].toFixed(2)); dt.push(Math.round(s[k + 3])); }
+      const t = { p, dt, ts: v.ts, ruim: v.ruim };
       L.tracos.push(t);
       this.historico.push(v.i);
       desenharTraco(this.gT, this.paraTela(L, t));

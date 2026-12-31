@@ -2,7 +2,7 @@
 import { arq } from './nativo.js';
 
 const PADRAO = { xp: 0, fase: 1, maiorFase: 1, recorde: 0, dias: [], seq: 0, linhas: 0, perfeitas: 0, estrelas: 0, fases: {},
-  cfg: { estilo: 'cursiva', tamanho: 'M', caneta: 'tinteiro', cor: '#1d3a8a', som: true, legibilidade: true, canhoto: false, dedo: false } };
+  cfg: { estilo: 'cursiva', tamanho: 'M', caneta: 'caneta', cor: '#1d3a8a', som: true, legibilidade: false, canhoto: false, dedo: false } };
 let P = null;
 
 export function dados() {
@@ -10,6 +10,11 @@ export function dados() {
   try { P = JSON.parse(arq.ler('progresso.json') || 'null'); } catch (e) { P = null; }
   P = Object.assign(structuredClone(PADRAO), P || {});
   P.cfg = Object.assign(structuredClone(PADRAO.cfg), P.cfg || {});
+  if (!P.v2) {   // 1.1: a letra fica exatamente como foi escrita (sem pena que muda a espessura) e sem a leitura corrigindo
+    if (P.cfg.caneta === 'tinteiro') P.cfg.caneta = 'caneta';
+    P.cfg.legibilidade = false;
+    P.v2 = true;
+  }
   return P;
 }
 export function salvar() { arq.gravar('progresso.json', JSON.stringify(P)); }

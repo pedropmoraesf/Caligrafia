@@ -14,15 +14,24 @@ export function preparar() {
 export async function ler(tracos) {
   if (!pronto()) return null;
   const esc = 40, arr = [];
-  let relogio = 0, x0 = 1e9, x1 = -1e9;
+  let relogio = 0, ant = null, x0 = 1e9, x1 = -1e9;
   for (const t of tracos) {
+    const n = t.p.length / 3, dur = t.dt ? t.dt[n - 1] : n * 12;
+    let ini = 0;
+    if (ant) {
+      const vao = (t.ts && ant.ts) ? t.ts - (ant.ts + (ant.dt ? ant.dt[ant.dt.length - 1] : 0)) : 150;
+      ini = relogio + Math.max(40, Math.min(1500, vao));
+    }
     const a = [];
-    for (let k = 0; k < t.p.length; k += 3) { a.push(+(t.p[k] * esc).toFixed(1), +((t.p[k + 1] + 2) * esc).toFixed(1), relogio); relogio += 12; x0 = Math.min(x0, t.p[k]); x1 = Math.max(x1, t.p[k]); }
-    relogio += 150;
+    for (let k = 0; k < n; k++) {
+      a.push(+(t.p[k * 3] * esc).toFixed(1), +((t.p[k * 3 + 1] + 2) * esc).toFixed(1), Math.round(ini + (t.dt ? t.dt[k] : k * 12)));
+      x0 = Math.min(x0, t.p[k * 3]); x1 = Math.max(x1, t.p[k * 3]);
+    }
+    relogio = ini + dur; ant = t;
     arr.push(a);
   }
   try {
-    const r = JSON.parse(await chamada(id => N.hwrReconhecer(id, JSON.stringify({ idioma: 'pt-BR', w: (x1 - x0 + 1) * esc, h: 4 * esc, pre: '', tracos: arr }))));
-    return r.length ? r[0].t : '';
+    const r = JSON.parse(await chamada(id => N.hwrReconhecer(id, JSON.stringify({ idioma: 'pt-BR', w: (x1 - x0 + 2) * esc, h: 4 * esc, pre: '', tracos: arr }))));
+    return r.length ? r.map(c => c.t) : [];
   } catch (e) { return null; }
 }

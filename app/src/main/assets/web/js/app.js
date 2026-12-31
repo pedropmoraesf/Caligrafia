@@ -307,12 +307,12 @@ function exercicio(op) {
     if (r.vazia) return;
     quadro.marcar(i, r.nota);   // trava já (a leitura da letra é assíncrona)
     if (op.modo === 'copiar' && cfg.legibilidade && H.pronto()) {
-      const lido = await H.ler(L.tracos);
-      if (lido != null) {
-        const s = A.similaridade(lido, L.texto);
+      const lidos = await H.ler(L.tracos);
+      if (lidos && lidos.length) {
+        // vale a melhor das leituras possíveis: a letra de cada um é respeitada
+        const s = Math.max(...lidos.map(t => A.similaridade(t, L.texto)));
         r.itens.legibilidade = s;
-        r.nota = Math.round(r.nota * 0.75 + s * 0.25);
-        if (s < 65) r.dicas.unshift(`Li "${lido}". Capriche no formato das letras.`);
+        r.nota = Math.round(r.nota * 0.85 + s * 0.15);
         quadro.marcar(i, r.nota);
       }
     }
