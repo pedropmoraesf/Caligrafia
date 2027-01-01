@@ -1,6 +1,6 @@
 // Quadro de caligrafia: pauta de 4 linhas, letras pontilhadas para cobrir, entrada só da S Pen,
 // traços guardados em "unidades da linha" (independem do tamanho da tela).
-import { CANETAS, criarTraco, desenharTraco } from './tinta.js';
+import { CANETAS, criarTraco, desenharTraco, larguraPonto, incremental } from './tinta.js';
 import { foraDaPauta } from './avaliacao.js';
 
 export const FONTES = {
@@ -223,10 +223,40 @@ export class Quadro {
     const g = this.gV, d = this.dpr;
     g.setTransform(d, 0, 0, d, 0, 0);
     g.clearRect(0, 0, this.W, this.H);
+    if (this.vivo) { this.vivo.feito = 0; this.vivo.corFeita = null; }
     if (!this.vivo || this.vivo.pts.length < 4) return;
     const v = this.vivo;
     const t = criarTraco(this.cfg.caneta, v.ruim ? '#d23b3b' : this.cfg.cor, this.cfg.tam * this.u / 30, v.pts);
     desenharTraco(g, t);
+    v.feito = v.pts.length / 4; v.corFeita = v.ruim ? '#d23b3b' : this.cfg.cor;
+  }
+
+  // traço ao vivo aos pedaços: só os segmentos novos (sem apagar e redesenhar o traço inteiro a cada
+  // ponto, que é o que mais atrasa); tintas translúcidas e a troca para vermelho redesenham inteiro
+  desenharVivoPedaco() {
+    const v = this.vivo;
+    if (!v) return;
+    const cor = v.ruim ? '#d23b3b' : this.cfg.cor;
+    if (!incremental(this.cfg.caneta) || (v.corFeita && v.corFeita !== cor)) { this.desenharVivo(); return; }
+    const p = v.pts, n = p.length / 4;
+    if (n < 1) return;
+    const g = this.gV, d = this.dpr, t = { tipo: this.cfg.caneta, tam: this.cfg.tam * this.u / 30 };
+    g.setTransform(d, 0, 0, d, 0, 0);
+    g.fillStyle = cor;
+    let i0 = v.feito || 0;
+    if (i0 === 0) { g.beginPath(); g.arc(p[0], p[1], larguraPonto(t, p, 0) / 2, 0, Math.PI * 2); g.fill(); i0 = 1; }
+    for (let i = i0; i < n; i++) {
+      const ax = p[i * 4 - 4], ay = p[i * 4 - 3], bx = p[i * 4], by = p[i * 4 + 1];
+      const ra = larguraPonto(t, p, i - 1) / 2, rb = larguraPonto(t, p, i) / 2;
+      let dx = bx - ax, dy = by - ay; const dd = Math.hypot(dx, dy) || 1; dx /= dd; dy /= dd;
+      const nx = -dy, ny = dx;
+      g.beginPath();
+      g.moveTo(ax + nx * ra, ay + ny * ra); g.lineTo(bx + nx * rb, by + ny * rb);
+      g.lineTo(bx - nx * rb, by - ny * rb); g.lineTo(ax - nx * ra, ay - ny * ra); g.closePath();
+      g.moveTo(bx + rb, by); g.arc(bx, by, rb, 0, Math.PI * 2);
+      g.fill();
+    }
+    v.feito = n; v.corFeita = cor;
   }
 
   linhaEm(y) {
@@ -238,6 +268,8 @@ export class Quadro {
     const c = this.cV;
     c.addEventListener('pointerdown', e => this.baixar(e));
     c.addEventListener('pointermove', e => this.mover(e));
+    // pointerrawupdate chega assim que a caneta manda o ponto (o pointermove espera o próximo quadro)
+    if ('onpointerrawupdate' in window) c.addEventListener('pointerrawupdate', e => this.moverBruto(e));
     c.addEventListener('pointerup', e => this.subir(e));
     c.addEventListener('pointercancel', e => this.subir(e));
     c.addEventListener('contextmenu', e => e.preventDefault());
@@ -265,6 +297,7 @@ export class Quadro {
     this.vivo = { i, pid: e.pointerId, pts: [], ruim: false, foraAvisado: false, t0: e.timeStamp, ts: Date.now() };
     this.addPonto(e);
     this.desenharVivo();
+    this.desenharVivoPedaco();
   }
 
   addPonto(ev) {
@@ -288,9 +321,18 @@ export class Quadro {
 
   mover(e) {
     if (!this.vivo || e.pointerId !== this.vivo.pid) return;
+    if (this.vivo.bruto) return;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
     for (const ev of evs.length ? evs : [e]) this.addPonto(ev);
-    this.desenharVivo();
+    this.desenharVivoPedaco();
+  }
+
+  moverBruto(e) {
+    if (!this.vivo || e.pointerId !== this.vivo.pid) return;
+    this.vivo.bruto = true;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    for (const ev of evs.length ? evs : [e]) this.addPonto(ev);
+    this.desenharVivoPedaco();
   }
 
   subir(e) {

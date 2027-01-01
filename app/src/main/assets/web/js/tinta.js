@@ -39,6 +39,24 @@ export function larguraMax(t) {
 }
 
 // larguras por ponto conforme a caneta
+// largura de um ponto, para o traço ao vivo (desenhado aos pedaços, sem esperar o fim do traço)
+export function larguraPonto(t, p, i) {
+  const c = CANETAS[t.tipo] || CANETAS.caneta;
+  const n = p.length / 4, k = i * 4;
+  const pr = Math.max(0.05, Math.min(1, p[k + 2] || 0.5));
+  let f = 1 - c.pressao + c.pressao * Math.pow(pr, 0.9) * 1.25;
+  if (c.bico || c.chato !== undefined) {
+    const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
+    const ang = Math.atan2(p[b * 4 + 1] - p[a * 4 + 1], p[b * 4] - p[a * 4]);
+    const nib = c.chato !== undefined ? c.chato : -Math.PI / 5;
+    const s = Math.abs(Math.sin(ang - nib));
+    f *= c.chato !== undefined ? (0.18 + 0.82 * s) : (1 - c.bico + c.bico * (0.35 + 0.65 * s) * 1.25);
+  }
+  return Math.max(0.35, c.base * t.tam * f);
+}
+// o traço ao vivo pode ser desenhado aos pedaços quando a tinta é opaca (sem sobreposição visível)
+export const incremental = tipo => { const c = CANETAS[tipo] || CANETAS.caneta; return c.alfa >= 1 && !c.multiplica && !c.textura; };
+
 function larguras(t, p) {
   const c = CANETAS[t.tipo] || CANETAS.caneta;
   const n = p.length / 4;
